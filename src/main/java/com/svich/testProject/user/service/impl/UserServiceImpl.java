@@ -7,6 +7,7 @@ import com.svich.testProject.user.entity.User;
 import com.svich.testProject.user.mapper.UserMapper;
 import com.svich.testProject.user.repository.UserRepository;
 import com.svich.testProject.user.service.UserService;
+import com.svich.testProject.wallet.service.WalletService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,8 @@ public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
     private final UserRepository userRepository;
 
+    private final WalletService walletService;
+
     @Transactional
     @Override
     public UserResponse create(CreateUserRequest request){
@@ -30,6 +33,7 @@ public class UserServiceImpl implements UserService {
         User user = userMapper.toEntity(request);
 
         User savedUser = userRepository.save(user);
+        walletService.createWalletForUser(savedUser);
 
         return userMapper.toResponse(savedUser);
     }
