@@ -1,0 +1,43 @@
+@baseUrl = http://localhost:8080
+@userId = 1
+
+###
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "firstName": "tester",
+  "lastName": "Ali",
+  "password": "2443354",
+  "email": "sv@gmail.com"
+}
+
+###
+
+GET {{baseUrl}}/api/users/{{userId}}
+###
+GET {{baseUrl}}/api/users
+
+### Update user
+PUT {{baseUrl}}/api/users/{{userId}}
+Content-Type: application/json
+
+{
+  "firstName": "updatedUser",
+  "lastName": "daafe",
+  "email": "updated@example.com"
+}
+
+### Deactivate user
+DELETE {{baseUrl}}/api/users/{{userId}}
+
+### Get wallet
+GET {{baseUrl}}/api/wallets/user/{{userId}}
+
+### Top up wallet
+POST {{baseUrl}}/api/wallets/user/{{userId}}/top-up
+Content-Type: application/json
+
+{
+  "amount": 100
+}
