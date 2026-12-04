@@ -30,8 +30,7 @@ public class ExpenseGroup extends BaseEntity {
             nullable = false,
             length = 3
     )
-    @Builder.Default
-    private String baseCurrency = "PLN";
+    private String baseCurrency;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(

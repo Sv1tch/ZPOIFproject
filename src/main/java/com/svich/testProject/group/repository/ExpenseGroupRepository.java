@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ExpenseGroupRepository extends JpaRepository<ExpenseGroup, Long> {
+
 }
