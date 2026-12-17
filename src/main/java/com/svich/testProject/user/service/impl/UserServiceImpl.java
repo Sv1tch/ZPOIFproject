@@ -4,6 +4,8 @@ import com.svich.testProject.user.dto.request.CreateUserRequest;
 import com.svich.testProject.user.dto.request.UpdateUserRequest;
 import com.svich.testProject.user.dto.response.UserResponse;
 import com.svich.testProject.user.entity.User;
+import com.svich.testProject.user.exception.UserAlreadyExistsException;
+import com.svich.testProject.user.exception.UserNotFoundException;
 import com.svich.testProject.user.mapper.UserMapper;
 import com.svich.testProject.user.repository.UserRepository;
 import com.svich.testProject.user.service.UserService;
@@ -27,7 +29,7 @@ public class UserServiceImpl implements UserService {
     public UserResponse create(CreateUserRequest request){
 
         if(userRepository.existsByEmail(request.getEmail())){
-            throw new IllegalStateException("User with email " + request.getEmail() + " already exists"); // need to create an exceptionHandler
+            throw new UserAlreadyExistsException("User with email " + request.getEmail() + " already exists"); // need to create an exceptionHandler
         }
 
         User user = userMapper.toEntity(request);
@@ -58,7 +60,7 @@ public class UserServiceImpl implements UserService {
         User user = findUserById(userId);
 
         if(!user.getEmail().equals(updateUserRequest.getEmail()) && userRepository.existsByEmail(updateUserRequest.getEmail())){
-            throw new IllegalStateException("User with email " + updateUserRequest.getEmail() + " already exists");
+            throw new UserAlreadyExistsException("User with email " + updateUserRequest.getEmail() + " already exists");
         }
 
         userMapper.updateEntity(updateUserRequest, user);
@@ -76,6 +78,6 @@ public class UserServiceImpl implements UserService {
     }
 
     private User findUserById(Long userId){
-        return userRepository.findById(userId).orElseThrow(() -> new IllegalStateException("User with id " + userId + " not found"));
+        return userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("User with id " + userId + " not found"));
     }
 }

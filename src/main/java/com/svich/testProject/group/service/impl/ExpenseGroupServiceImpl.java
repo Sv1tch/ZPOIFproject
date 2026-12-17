@@ -6,12 +6,16 @@ import com.svich.testProject.group.dto.response.GroupResponse;
 import com.svich.testProject.group.entity.ExpenseGroup;
 import com.svich.testProject.group.entity.GroupMember;
 import com.svich.testProject.group.entity.GroupRole;
+import com.svich.testProject.group.exception.GroupNotFoundException;
+import com.svich.testProject.group.exception.GroupOwnerDeleteException;
+import com.svich.testProject.group.exception.UserAlreadyExistsInGroupException;
+import com.svich.testProject.group.exception.UserNotFoundInGroupException;
 import com.svich.testProject.group.mapper.GroupMapper;
 import com.svich.testProject.group.repository.ExpenseGroupRepository;
 import com.svich.testProject.group.repository.GroupMemberRepository;
 import com.svich.testProject.group.service.ExpenseGroupService;
 import com.svich.testProject.user.entity.User;
-import com.svich.testProject.user.mapper.UserMapper;
+import com.svich.testProject.user.exception.UserNotFoundException;
 import com.svich.testProject.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -54,7 +58,7 @@ public class ExpenseGroupServiceImpl implements ExpenseGroupService {
         User user = findUserById(request.getUserId());
 
         if(groupMemberRepository.existsByGroupIdAndUserId(group.getId(), user.getId())){
-            throw new IllegalStateException("User with id " + user.getId() + " already exists in group with id " + group.getId());
+            throw new UserAlreadyExistsInGroupException("User with id " + user.getId() + " already exists in group with id " + group.getId());
         }
 
         GroupMember member = groupMapper.toMember(group, user);
@@ -88,22 +92,22 @@ public class ExpenseGroupServiceImpl implements ExpenseGroupService {
     @Transactional
     public void removeMember(Long groupId, Long userId){
         GroupMember member = groupMemberRepository.findByGroupIdAndUserId(groupId, userId)
-                .orElseThrow(() -> new IllegalStateException(
+                .orElseThrow(() -> new UserNotFoundInGroupException(
                         "User with id " + userId + " is not a member of group " + groupId
                 ));
 
         if(member.getRole() == GroupRole.OWNER){
-            throw new IllegalStateException("Group owner cannot be removed from the group");
+            throw new GroupOwnerDeleteException("Group owner cannot be removed from the group");
         }
 
         groupMemberRepository.delete(member);
     }
 
     private User findUserById(Long userId){
-        return userRepository.findById(userId).orElseThrow(() -> new IllegalStateException("User with id " + userId + " doesn't exist"));
+        return userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("User with id " + userId + " doesn't exist"));
     }
 
     private ExpenseGroup findGroupById(Long groupId){
-        return expenseGroupRepository.findById(groupId).orElseThrow(() -> new IllegalStateException("Group with id " + groupId + " doesn't exist"));
+        return expenseGroupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException("Group with id " + groupId + " doesn't exist"));
     }
 }

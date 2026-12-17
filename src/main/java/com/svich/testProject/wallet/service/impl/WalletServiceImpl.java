@@ -5,6 +5,8 @@ import com.svich.testProject.user.mapper.UserMapper;
 import com.svich.testProject.wallet.dto.request.TopUpRequest;
 import com.svich.testProject.wallet.dto.response.WalletResponse;
 import com.svich.testProject.wallet.entity.Wallet;
+import com.svich.testProject.wallet.exception.UserAlreadyHasWallet;
+import com.svich.testProject.wallet.exception.WalletNotFoundForUserException;
 import com.svich.testProject.wallet.mapper.WalletMapper;
 import com.svich.testProject.wallet.repository.WalletRepository;
 import com.svich.testProject.wallet.service.WalletService;
@@ -25,7 +27,7 @@ public class WalletServiceImpl implements WalletService {
     @Transactional
     public void createWalletForUser(User user){
         if(walletRepository.existsByUserId(user.getId())){
-            throw new IllegalStateException("User with id " + user.getId() + " already has wallet");
+            throw new UserAlreadyHasWallet("User with id " + user.getId() + " already has wallet");
         }
 
         Wallet wallet = new Wallet();
@@ -53,6 +55,6 @@ public class WalletServiceImpl implements WalletService {
     }
 
     private Wallet findWalletByUserId(Long userId){
-        return walletRepository.findByUserId(userId).orElseThrow(() -> new IllegalStateException("Wallet not found for user id " + userId));
+        return walletRepository.findByUserId(userId).orElseThrow(() -> new WalletNotFoundForUserException("Wallet not found for user id " + userId));
     }
 }

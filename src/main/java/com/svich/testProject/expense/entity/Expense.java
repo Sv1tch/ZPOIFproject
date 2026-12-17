@@ -36,7 +36,8 @@ public class Expense extends BaseEntity {
     private BigDecimal amount;
 
     @Column(nullable = false, length = 3)
-    private String currency;
+    @Builder.Default
+    private String currency = "PLN";
 
     @Column(name = "exchange_rate", nullable = false, precision = 19, scale = 6)
     @Builder.Default
@@ -53,4 +54,9 @@ public class Expense extends BaseEntity {
     @OneToMany(mappedBy = "expense", cascade = CascadeType.ALL, orphanRemoval = true)
     @ToString.Exclude
     private List<ExpenseSplit> splits = new ArrayList<>();
+
+    public void addSplit(ExpenseSplit split){
+        splits.add(split);
+        split.setExpense(this);
+    }
 }
