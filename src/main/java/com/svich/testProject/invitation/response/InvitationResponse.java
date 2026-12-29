@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @AllArgsConstructor
-public class SendInvitationResponse {
+public class InvitationResponse {
     long invitationId;
     String email;
     LocalDateTime createdAt;

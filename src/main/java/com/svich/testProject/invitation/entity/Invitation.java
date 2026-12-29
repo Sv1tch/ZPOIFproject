@@ -38,4 +38,8 @@ public class Invitation extends BaseEntity {
 
     @Column(nullable = false, name = "expires_at")
     private LocalDateTime expiresAt;
+
+    // Token is needed for user to open a link with an invitation
+    @Column(nullable = false, unique = true)
+    private String token;
 }

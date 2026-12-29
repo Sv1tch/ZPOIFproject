@@ -1,25 +1,34 @@
 package com.svich.testProject.invitation.service.impl;
 
+import com.svich.testProject.common.exception.ForbiddenException;
+import com.svich.testProject.group.dto.request.AddMemberRequest;
+import com.svich.testProject.group.dto.response.GroupResponse;
 import com.svich.testProject.group.entity.ExpenseGroup;
+import com.svich.testProject.group.entity.GroupMember;
+import com.svich.testProject.group.entity.GroupRole;
 import com.svich.testProject.group.exception.GroupNotFoundException;
 import com.svich.testProject.group.exception.UserAlreadyExistsInGroupException;
 import com.svich.testProject.group.exception.WrongGroupOwnerException;
 import com.svich.testProject.group.repository.ExpenseGroupRepository;
 import com.svich.testProject.group.repository.GroupMemberRepository;
+import com.svich.testProject.group.service.ExpenseGroupService;
 import com.svich.testProject.invitation.InvitationStatus;
 import com.svich.testProject.invitation.entity.Invitation;
+import com.svich.testProject.invitation.exceptions.InvalidInvitationException;
+import com.svich.testProject.invitation.exceptions.InvitationExpiredException;
+import com.svich.testProject.invitation.exceptions.InvitationNotFoundException;
 import com.svich.testProject.invitation.repository.InvitationRepository;
-import com.svich.testProject.invitation.request.SendInvitationRequest;
-import com.svich.testProject.invitation.response.SendInvitationResponse;
+import com.svich.testProject.invitation.response.InvitationResponse;
 import com.svich.testProject.invitation.service.InvitationService;
 import com.svich.testProject.user.exception.UserNotFoundException;
 import com.svich.testProject.user.repository.UserRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 import com.svich.testProject.user.entity.User;
 
+import java.time.DateTimeException;
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Locale;
+import java.util.UUID;
 
 
 @Service
@@ -28,16 +37,22 @@ public class InvitationServiceImpl implements InvitationService {
     private final UserRepository userRepository;
     private final ExpenseGroupRepository expenseGroupRepository;
     private final GroupMemberRepository groupMemberRepository;
+    private final ExpenseGroupService expenseGroupService;
     public InvitationServiceImpl(InvitationRepository invitationRepository,
                                  UserRepository userRepository,
                                  ExpenseGroupRepository expenseGroupRepository,
-                                 GroupMemberRepository groupMemberRepository) {
+                                 GroupMemberRepository groupMemberRepository,
+                                 ExpenseGroupService expenseGroupService) {
         this.invitationRepository = invitationRepository;
         this.userRepository = userRepository;
         this.expenseGroupRepository = expenseGroupRepository;
         this.groupMemberRepository = groupMemberRepository;
+        this.expenseGroupService = expenseGroupService;
     }
-    public SendInvitationResponse addInvitation(long ownerUserId, long groupId, String invitedUserEmail){
+
+    @Override
+    @Transactional
+    public InvitationResponse addInvitation(long ownerUserId, long groupId, String invitedUserEmail){
         Invitation invitation = new Invitation();
 
         User owner = userRepository.findById(ownerUserId)
@@ -73,9 +88,42 @@ public class InvitationServiceImpl implements InvitationService {
         invitation.setStatus(InvitationStatus.PENDING);
         invitation.setExpiresAt(LocalDateTime.now().plusDays(7));
         invitation.setGroup(group);
+        invitation.setToken(UUID.randomUUID().toString());
         invitationRepository.save(invitation);
 
-        return new SendInvitationResponse(invitation.getId(), invitedUserEmail, invitation.getCreatedAt(),
+        return new InvitationResponse(invitation.getId(), invitedUserEmail, invitation.getCreatedAt(),
                 invitation.getExpiresAt(), invitation.getStatus());
+    }
+
+    @Override
+    @Transactional
+    public GroupResponse acceptInvitation(String token, long userId){
+
+        var invitation = invitationRepository.findByToken(token).orElseThrow(() ->
+                new InvitationNotFoundException("Invitation not found"));
+
+        var user = userRepository.findById(userId).orElseThrow(() ->
+            new UserNotFoundException("User not found"));
+
+        if(!user.getEmail().equalsIgnoreCase(invitation.getEmail())){
+            throw new ForbiddenException("Mail not found in an invitation");
+        }
+
+        if(!invitation.getStatus().equals(InvitationStatus.PENDING)){
+            throw new InvalidInvitationException("Invitation is no longer active");
+        }
+
+        if(invitation.getExpiresAt().isBefore(LocalDateTime.now())){
+            throw new InvitationExpiredException("Invitation expired");
+        }
+
+        invitation.setStatus(InvitationStatus.ACCEPTED);
+
+        var groupId =  invitation.getGroup().getId();
+
+        AddMemberRequest addMemberRequest = new AddMemberRequest();
+        addMemberRequest.setUserId(userId);
+        return expenseGroupService.addMember(groupId, addMemberRequest);
+
     }
 }
