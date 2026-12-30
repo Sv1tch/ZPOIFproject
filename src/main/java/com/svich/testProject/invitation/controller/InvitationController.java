@@ -7,6 +7,7 @@ import com.svich.testProject.invitation.service.InvitationService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Locale;
@@ -30,16 +31,21 @@ public class InvitationController {
         return ResponseEntity.ok(invitation);
     }
 
+    @GetMapping("invite/{token}")
+    public String getInvitation(@PathVariable String token,
+                                Model model){
+
+        // Model passes the data to the invitation.html
+        model.addAttribute("invitation", invitationService.getInvitation(token));
+        return "invitation";
+    }
+
     @PostMapping("invite/accept/{token}")
-    public ResponseEntity<GroupResponse> acceptInvitation(@PathVariable String token,
-                                                          @RequestParam long userId
-                                                          ){
-        var response = invitationService.acceptInvitation(token, userId);
+    public ResponseEntity<GroupResponse> acceptInvitation(@PathVariable String token
+    ){
+        var response = invitationService.acceptInvitation(token);
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("invite/{token}")
-    public ResponseEntity<InvitationResponse> getInvitation(@PathVariable String token){
-        
-    }
+
 }

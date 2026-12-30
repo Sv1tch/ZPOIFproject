@@ -7,5 +7,6 @@ import com.svich.testProject.invitation.response.InvitationResponse;
 public interface InvitationService {
 
     InvitationResponse addInvitation(long userId, long groupId, String InvitedUserEmail);
-    GroupResponse acceptInvitation(String token, long userId);
+    GroupResponse acceptInvitation(String token);
+    Invitation getInvitation(String token);
 }

@@ -45,12 +45,16 @@
 <body>
 <main class="card">
     <h1>Masz zaproszenie!</h1>
-    <p>Zaproszono Cię do grupy <strong th:text="${groupName}">Wakacje</strong>.</p>
+    <p>
+        <strong th:text="${invitation.groupOwner.email}">jan@example.com</strong>
+        zaprasza Cię do grupy
+        <strong th:text="${invitation.group.name}">Nazwa grupy</strong>.
+    </p>
     <div class="actions">
-        <form method="post" th:action="@{/invite/decline/{token}(token=${token})}">
+        <form method="post" th:action="@{/invite/decline/{token}(token=${invitation.token})}">
             <button type="submit" class="decline">Odrzuć</button>
         </form>
-        <form method="post" th:action="@{/invite/accept/{token}(token=${token})}">
+        <form method="post" th:action="@{/invite/accept/{token}(token=${invitation.token})}">
             <button type="submit" class="accept">Akceptuj</button>
         </form>
     </div>

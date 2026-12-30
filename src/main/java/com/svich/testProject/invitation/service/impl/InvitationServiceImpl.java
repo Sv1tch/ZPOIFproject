@@ -103,17 +103,37 @@ public class InvitationServiceImpl implements InvitationService {
 
     @Override
     @Transactional
-    public GroupResponse acceptInvitation(String token, long userId){
+    public GroupResponse acceptInvitation(String token){
 
-        var invitation = invitationRepository.findByToken(token).orElseThrow(() ->
-                new InvitationNotFoundException("Invitation not found"));
+        var invitation = findActiveInvitation(token);
 
-        var user = userRepository.findById(userId).orElseThrow(() ->
-            new UserNotFoundException("User not found"));
+        // we will have to move user here to create an account
+        var user = userRepository.findByEmail(invitation.getEmail()).orElseThrow(() ->
+                new UserNotFoundException("User not found"));
 
         if(!user.getEmail().equalsIgnoreCase(invitation.getEmail())){
             throw new ForbiddenException("Mail not found in an invitation");
         }
+
+        invitation.setStatus(InvitationStatus.ACCEPTED);
+
+        var groupId =  invitation.getGroup().getId();
+
+        AddMemberRequest addMemberRequest = new AddMemberRequest();
+        addMemberRequest.setUserId(user.getId());
+
+        return expenseGroupService.addMember(groupId, addMemberRequest);
+    }
+
+
+    @Override
+    public Invitation getInvitation(String token) {
+        return findActiveInvitation(token);
+    }
+
+    private Invitation findActiveInvitation(String token){
+        var invitation = invitationRepository.findByToken(token).orElseThrow(() ->
+                new InvitationNotFoundException("Invitation not found"));
 
         if(!invitation.getStatus().equals(InvitationStatus.PENDING)){
             throw new InvalidInvitationException("Invitation is no longer active");
@@ -122,15 +142,6 @@ public class InvitationServiceImpl implements InvitationService {
         if(invitation.getExpiresAt().isBefore(LocalDateTime.now())){
             throw new InvitationExpiredException("Invitation expired");
         }
-
-        invitation.setStatus(InvitationStatus.ACCEPTED);
-
-        var groupId =  invitation.getGroup().getId();
-
-        AddMemberRequest addMemberRequest = new AddMemberRequest();
-        addMemberRequest.setUserId(userId);
-
-        return expenseGroupService.addMember(groupId, addMemberRequest);
-
+        return invitation;
     }
 }
