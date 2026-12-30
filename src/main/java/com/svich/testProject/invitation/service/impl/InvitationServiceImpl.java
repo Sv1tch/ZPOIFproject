@@ -1,11 +1,10 @@
 package com.svich.testProject.invitation.service.impl;
 
+import com.svich.testProject.EmailSender.EmailSenderService;
 import com.svich.testProject.common.exception.ForbiddenException;
 import com.svich.testProject.group.dto.request.AddMemberRequest;
 import com.svich.testProject.group.dto.response.GroupResponse;
 import com.svich.testProject.group.entity.ExpenseGroup;
-import com.svich.testProject.group.entity.GroupMember;
-import com.svich.testProject.group.entity.GroupRole;
 import com.svich.testProject.group.exception.GroupNotFoundException;
 import com.svich.testProject.group.exception.UserAlreadyExistsInGroupException;
 import com.svich.testProject.group.exception.WrongGroupOwnerException;
@@ -26,7 +25,6 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 import com.svich.testProject.user.entity.User;
 
-import java.time.DateTimeException;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -38,16 +36,20 @@ public class InvitationServiceImpl implements InvitationService {
     private final ExpenseGroupRepository expenseGroupRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final ExpenseGroupService expenseGroupService;
+    private final EmailSenderService emailSenderService;
+
     public InvitationServiceImpl(InvitationRepository invitationRepository,
                                  UserRepository userRepository,
                                  ExpenseGroupRepository expenseGroupRepository,
                                  GroupMemberRepository groupMemberRepository,
-                                 ExpenseGroupService expenseGroupService) {
+                                 ExpenseGroupService expenseGroupService,
+                                 EmailSenderService emailSenderService) {
         this.invitationRepository = invitationRepository;
         this.userRepository = userRepository;
         this.expenseGroupRepository = expenseGroupRepository;
         this.groupMemberRepository = groupMemberRepository;
         this.expenseGroupService = expenseGroupService;
+        this.emailSenderService = emailSenderService;
     }
 
     @Override
@@ -91,6 +93,10 @@ public class InvitationServiceImpl implements InvitationService {
         invitation.setToken(UUID.randomUUID().toString());
         invitationRepository.save(invitation);
 
+        var groupName = invitation.getGroup().getName();
+
+        emailSenderService.sendInvitation(invitedUserEmail, invitation.getToken(), groupName);
+
         return new InvitationResponse(invitation.getId(), invitedUserEmail, invitation.getCreatedAt(),
                 invitation.getExpiresAt(), invitation.getStatus());
     }
@@ -123,6 +129,7 @@ public class InvitationServiceImpl implements InvitationService {
 
         AddMemberRequest addMemberRequest = new AddMemberRequest();
         addMemberRequest.setUserId(userId);
+
         return expenseGroupService.addMember(groupId, addMemberRequest);
 
     }
