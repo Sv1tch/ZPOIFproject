@@ -121,6 +121,8 @@ public class InvitationServiceImpl implements InvitationService {
 
         AddMemberRequest addMemberRequest = new AddMemberRequest();
         addMemberRequest.setUserId(user.getId());
+        invitation.setStatus(InvitationStatus.ACCEPTED);
+        invitationRepository.save(invitation);
 
         return expenseGroupService.addMember(groupId, addMemberRequest);
     }
@@ -130,6 +132,15 @@ public class InvitationServiceImpl implements InvitationService {
     public Invitation getInvitation(String token) {
         return findActiveInvitation(token);
     }
+
+    @Override
+    @Transactional
+    public void declineInvitation(String token) {
+        var invitation = findActiveInvitation(token);
+        invitation.setStatus(InvitationStatus.CANCELED);
+        invitationRepository.save(invitation);
+    }
+
 
     private Invitation findActiveInvitation(String token){
         var invitation = invitationRepository.findByToken(token).orElseThrow(() ->

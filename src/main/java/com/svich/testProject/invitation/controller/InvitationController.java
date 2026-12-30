@@ -47,5 +47,9 @@ public class InvitationController {
         return ResponseEntity.ok(response);
     }
 
-
+    @PostMapping("invite/decline/{token}")
+    public String declineInvitation(@PathVariable String token){
+        invitationService.declineInvitation(token);
+        return "invitation-declined";
+    }
 }

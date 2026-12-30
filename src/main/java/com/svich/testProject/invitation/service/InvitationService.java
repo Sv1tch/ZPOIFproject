@@ -9,4 +9,5 @@ public interface InvitationService {
     InvitationResponse addInvitation(long userId, long groupId, String InvitedUserEmail);
     GroupResponse acceptInvitation(String token);
     Invitation getInvitation(String token);
+    void declineInvitation(String token);
 }
